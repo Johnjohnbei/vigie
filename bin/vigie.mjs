@@ -6,8 +6,10 @@
 //   vigie taille [--ecrire]
 //   vigie carte
 //   vigie tiret
+//   vigie graphe [--construire | --pre-push | --apres-commit]   graphe Graphify commité (voir lib/controles/graphe.mjs)
 import { lireConfig } from '../lib/config.mjs';
 import * as carte from '../lib/controles/carte.mjs';
+import * as graphe from '../lib/controles/graphe.mjs';
 import { OUTILS } from '../lib/controles/outils.mjs';
 import * as taille from '../lib/controles/taille.mjs';
 import * as tiret from '../lib/controles/tiret.mjs';
@@ -21,6 +23,7 @@ const INTERNES = [
   { nom: 'Plafond de taille', cle: 'taille', module: taille, bloquant: () => true },
   { nom: 'Carte du code', cle: 'carte', module: carte, bloquant: () => true },
   { nom: 'Tiret long', cle: 'tiret', module: tiret, bloquant: (c) => c.bloquant !== false },
+  { nom: 'Graphe du code', cle: 'graphe', module: graphe, bloquant: () => false },
 ];
 
 function afficher(nom, res) {
@@ -67,9 +70,14 @@ function bilan(rapide) {
 const SEULS = { taille: INTERNES[0], carte: INTERNES[1], tiret: INTERNES[2] };
 let code;
 if (commande === 'bilan') code = bilan(options.includes('--rapide'));
-else if (SEULS[commande]) code = interne(SEULS[commande]).etat === 'ÉCHEC' ? 1 : 0;
+else if (commande === 'graphe') {
+  const mode = options.includes('--construire') ? 'construire' : options.includes('--pre-push') ? 'pre-push' : options.includes('--apres-commit') ? 'apres-commit' : 'verifier';
+  const res = graphe.lancer(racine, config.graphe ?? {}, mode);
+  for (const l of res.lignes) console.log(`[vigie graphe] ${l}`);
+  code = res.ok ? 0 : 1;
+} else if (SEULS[commande]) code = interne(SEULS[commande]).etat === 'ÉCHEC' ? 1 : 0;
 else {
-  console.error(`Commande inconnue : ${commande}. Commandes : bilan [--rapide], taille [--ecrire], carte, tiret.`);
+  console.error(`Commande inconnue : ${commande}. Commandes : bilan [--rapide], taille [--ecrire], carte, tiret, graphe [--construire|--pre-push|--apres-commit].`);
   code = 2;
 }
 process.exit(code);

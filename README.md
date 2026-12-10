@@ -22,6 +22,7 @@ aucun ne transmet le code du site.
 | Rust : failles, licences, sources | non | `rust` | cargo audit, cargo deny (s'ils sont installés) |
 | Secrets oubliés dans l'historique | non | – | gitleaks, par Docker (s'il tourne) |
 | Failles toutes langues, hors ligne | non | – | OSV-Scanner, par Docker (s'il tourne) |
+| Graphe du code commité, à jour | non dans le bilan ; le crochet pre-push le met à jour | `graphe` | Graphify (version épinglée) |
 
 Un contrôle sans réglage, ou dont l'outil manque, est **sauté** et le bilan le dit : il
 n'échoue jamais pour une raison d'installation.
@@ -55,7 +56,8 @@ n'échoue jamais pour une raison d'installation.
      },
      "tiret": { "inclure": ["src/", "content/"], "exclure": ["src/vendor/"] },
      "audit": { "niveau": "high", "bloquant": false },
-     "rust": ["native/moteur"]
+     "rust": ["native/moteur"],
+     "graphe": { "nom": "MonSite" }
    }
    ```
 
@@ -69,7 +71,8 @@ n'échoue jamais pour une raison d'installation.
 
 4. Au premier branchement : `npx vigie taille --ecrire` liste les fichiers déjà trop longs.
 
-5. Crochet avant envoi (husky, `.husky/pre-push`) : `npx vigie bilan --rapide`.
+5. Crochet avant envoi (husky, `.husky/pre-push`) : `npx vigie bilan --rapide`, et
+   `npx vigie graphe --pre-push` si le site commite son graphe (voir plus bas).
 
 ## Commandes
 
@@ -79,6 +82,43 @@ npx vigie bilan --rapide   # seulement les contrôles bloquants (quelques second
 npx vigie taille --ecrire  # recaler la liste des fichiers trop longs (une décision)
 npx vigie carte
 npx vigie tiret
+```
+
+## Graphe du code (Graphify)
+
+Le graphe (`graphify-out/graph.json` et `GRAPH_REPORT.md`) est **commité** : tout clone et
+toute session d'agent le lit sans rien installer. vigie le tient à jour.
+
+- **Périmé** = un fichier de code (`.ts`, `.tsx`, `.py`, `.rs`…) a changé dans un commit
+  postérieur au dernier commit qui touche `graphify-out/`. Décidé par l'historique git, jamais
+  par les dates. Les données (`.json`, `.yaml`) et le style ne le rendent pas périmé.
+- **Reconstruit à partir du dernier commit**, dans une copie à part (`git worktree`) : un
+  fichier pas encore commité n'entre jamais dans le graphe. Commande officielle
+  `graphify update . --force`, sans IA, qui retire aussi les fichiers et fonctions supprimés.
+- **Une seule version de Graphify** pour toutes les machines (`0.9.129`, constante `VERSION`
+  de `lib/controles/graphe.mjs`, réglable par `graphe.version`) : deux versions donnent deux
+  graphes, qui feraient des allers-retours entre le PC et le cloud. Avec une autre version, vigie
+  avertit et ne reconstruit pas. Installer : `pip install graphifyy==0.9.129`.
+- **Pas de `manifest.json` commité** : il garde des chemins et des dates propres à la machine.
+  Dans `.gitignore` : `graphify-out/*` puis `!graphify-out/graph.json` et
+  `!graphify-out/GRAPH_REPORT.md`.
+- `graphe.nom` donne le titre du rapport (sinon le nom de `package.json`), identique partout.
+
+Crochets (husky) :
+
+```sh
+# .husky/pre-push : périmé → reconstruit, commite le graphe seul, bloque ce push une fois
+npx vigie graphe --pre-push || exit 1
+# .husky/post-commit : reconstruit en arrière-plan si le commit touche du code (graphe local frais)
+npx vigie graphe --apres-commit
+```
+
+Sans Graphify (ou avec une autre version), le pre-push avertit et laisse passer.
+Seuil : un dépôt de moins d'une centaine de fichiers de code n'a pas besoin de graphe.
+
+```bash
+npx vigie graphe                # code 1 si le graphe est périmé
+npx vigie graphe --construire   # reconstruit, ne commite rien
 ```
 
 ## Mettre vigie à jour
