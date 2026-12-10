@@ -1,0 +1,17 @@
+{
+  "name": "vigie",
+  "version": "0.1.0",
+  "description": "Contrôles de santé communs aux sites : taille des fichiers, carte du code, tiret long, code mort, copier-coller, failles, secrets. Rien n'est envoyé ailleurs.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "vigie": "bin/vigie.mjs" },
+  "files": ["bin", "lib", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "jscpd": "5.4.3",
+    "knip": "6.55.0"
+  }
+}
