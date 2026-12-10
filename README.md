@@ -18,10 +18,10 @@ aucun ne transmet le code du site.
 | Code mort | non | `knip.json` présent | knip |
 | Copier-coller | non | `.jscpd.json` présent | jscpd |
 | Failles connues des dépendances livrées | si `audit.bloquant` | `audit` | npm audit |
-| Dépendances en retard | non | – | npm outdated |
+| Dépendances en retard | non | aucun | npm outdated |
 | Rust : failles, licences, sources | non | `rust` | cargo audit, cargo deny (s'ils sont installés) |
-| Secrets oubliés dans l'historique | non | – | gitleaks, par Docker (s'il tourne) |
-| Failles toutes langues, hors ligne | non | – | OSV-Scanner, par Docker (s'il tourne) |
+| Secrets oubliés dans l'historique | non | aucun | gitleaks, par Docker (s'il tourne) |
+| Failles toutes langues, hors ligne | non | aucun | OSV-Scanner, par Docker (s'il tourne) |
 | Graphe du code commité, à jour | non dans le bilan ; le crochet pre-push le met à jour | `graphe` | Graphify (version épinglée) |
 
 Un contrôle sans réglage, ou dont l'outil manque, est **sauté** et le bilan le dit : il
@@ -98,7 +98,11 @@ toute session d'agent le lit sans rien installer. vigie le tient à jour.
 - **Une seule version de Graphify** pour toutes les machines (`0.9.129`, constante `VERSION`
   de `lib/controles/graphe.mjs`, réglable par `graphe.version`) : deux versions donnent deux
   graphes, qui feraient des allers-retours entre le PC et le cloud. Avec une autre version, vigie
-  avertit et ne reconstruit pas. Installer : `pip install graphifyy==0.9.129`.
+  avertit et ne reconstruit pas. Installer : `pip install "graphifyy[sql]==0.9.129"` (guillemets
+  compris, pour les crochets). L'extra `sql` apporte le module `tree_sitter_sql` : sans lui,
+  Graphify saute les fichiers `.sql` sans erreur. Il n'est exigé que si le dépôt suit au moins un
+  `.sql` (`git ls-files '*.sql'`) ; absent dans ce cas, vigie avertit et ne reconstruit pas,
+  comme pour une autre version.
 - **Pas de `manifest.json` commité** : il garde des chemins et des dates propres à la machine.
   Dans `.gitignore` : `graphify-out/*` puis `!graphify-out/graph.json` et
   `!graphify-out/GRAPH_REPORT.md`.

@@ -71,7 +71,7 @@ test('graphe : sans Graphify ou avec une autre version, le pre-push avertit sans
   try {
     const res = graphe.lancer(d, {}, 'pre-push');
     assert.equal(res.ok, true);
-    assert.match(res.lignes.join('\n'), /pip install graphifyy==/);
+    assert.match(res.lignes.join('\n'), /pip install "graphifyy\[sql\]==/);
   } finally {
     if (ancien === undefined) delete process.env.GRAPHIFY_PYTHON;
     else process.env.GRAPHIFY_PYTHON = ancien;
@@ -79,6 +79,29 @@ test('graphe : sans Graphify ou avec une autre version, le pre-push avertit sans
   const res = graphe.lancer(d, { version: '0.0.0-autre' }, 'pre-push');
   assert.equal(res.ok, true);
   assert.equal(git(d, 'rev-parse', 'HEAD'), avant);
+});
+
+test('graphe : module SQL exigé seulement si le dépôt suit un .sql', () => {
+  const sansSql = { py: 'python', version: graphe.VERSION, sql: false };
+  const avecSql = { ...sansSql, sql: true };
+  const d = depot();
+  // Pas de .sql suivi : une machine sans le module reconstruit.
+  assert.equal(graphe.suitSql(d), false);
+  assert.equal(graphe.refus(d, sansSql), null);
+  // Un .sql pas encore suivi ne compte pas.
+  ecrire(d, 'supabase/migrations/001_init.sql', 'create table t (id int);\n');
+  assert.equal(graphe.refus(d, sansSql), null);
+  // Suivi : module absent = refus, avec la commande d'installation ; module présent = accord.
+  git(d, 'add', '-A');
+  git(d, 'commit', '-qm', 'sql');
+  assert.equal(graphe.suitSql(d), true);
+  const non = graphe.refus(d, sansSql);
+  assert.match(non, /tree_sitter_sql/);
+  assert.match(non, /pip install "graphifyy\[sql\]==0\.9\.129"/);
+  assert.equal(graphe.refus(d, avecSql), null);
+  // Les autres refus passent avant : absent, puis mauvaise version.
+  assert.match(graphe.refus(d, null), /n'est pas installé/);
+  assert.match(graphe.refus(d, { ...avecSql, version: '0.0.0' }), /0\.0\.0 installé/);
 });
 
 test('graphe : après un commit sans code, rien ne se lance', () => {
