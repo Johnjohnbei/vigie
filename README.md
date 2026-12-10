@@ -90,7 +90,7 @@ Le graphe (`graphify-out/graph.json` et `GRAPH_REPORT.md`) est **commité** : to
 toute session d'agent le lit sans rien installer. vigie le tient à jour.
 
 - **Périmé** = un fichier de code (`.ts`, `.tsx`, `.py`, `.rs`…) a changé dans un commit
-  postérieur au dernier commit qui touche `graphify-out/`. Décidé par l'historique git, jamais
+  postérieur au dernier commit de `graphify-out/graph.json`. Décidé par l'historique git, jamais
   par les dates. Les données (`.json`, `.yaml`) et le style ne le rendent pas périmé.
 - **Reconstruit à partir du dernier commit**, dans une copie à part (`git worktree`) : un
   fichier pas encore commité n'entre jamais dans le graphe. Commande officielle

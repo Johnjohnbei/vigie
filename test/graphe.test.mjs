@@ -41,6 +41,11 @@ test('graphe : périmé quand du code change après le dernier commit du graphe,
   git(d, 'commit', '-qm', 'code');
   assert.deepEqual(graphe.changes(d), ['src/b.tsx']);
   assert.equal(graphe.lancer(d, {}, 'verifier').ok, false);
+  // Un commit qui touche un autre fichier du dossier ne rend pas le graphe frais.
+  ecrire(d, 'graphify-out/GRAPH_REPORT.md', 'x');
+  git(d, 'add', '-A');
+  git(d, 'commit', '-qm', 'autre fichier du dossier');
+  assert.equal(graphe.lancer(d, {}, 'verifier').ok, false);
 });
 
 test('graphe : jamais commité, il est périmé', () => {

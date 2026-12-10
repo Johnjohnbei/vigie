@@ -1,6 +1,6 @@
 {
   "name": "vigie",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Contrôles de santé communs aux sites : taille des fichiers, carte du code, tiret long, graphe du code, code mort, copier-coller, failles, secrets. Rien n'est envoyé ailleurs.",
   "license": "MIT",
   "type": "module",
