@@ -28,11 +28,14 @@ n'échoue jamais pour une raison d'installation.
 
 ## Brancher un site
 
-1. Ajouter vigie (version épinglée par son étiquette) :
+1. Ajouter vigie, épinglée sur une étiquette (`#v0.1.0`) ou un commit (`#<empreinte>`) :
 
    ```bash
    npm install --save-dev github:Johnjohnbei/vigie#v0.1.0
    ```
+
+   Le dépôt doit être **public** : un hébergeur (Render, Vercel) installe les dépendances
+   sans accès aux dépôts privés.
 
 2. Écrire `vigie.config.json` à la racine (tout est facultatif) :
 
