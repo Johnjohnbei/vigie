@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -136,4 +136,21 @@ test('graphe : pre-push reconstruit, commite le graphe seul, puis le dit à jour
   const json = git(d, 'show', 'HEAD:graphify-out/graph.json');
   assert.doesNotMatch(json, /vieille|src\/c\.ts/);
   assert.match(json, /src\/b\.ts/);
+});
+
+test('graphe : un nom de graphe qui remonte (graphe.nom ou nom de package.json) ne sort pas de la copie et ne supprime rien', () => {
+  const bac = mkdtempSync(join(tmpdir(), 'vigie-bac-'));
+  const victime = join(bac, 'victime');
+  ecrire(victime, 'garde.txt', 'ne pas supprimer');
+  const d = depot();
+  const ancien = { TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR };
+  const tmp = join(bac, 'tmp');
+  mkdirSync(tmp);
+  Object.assign(process.env, { TEMP: tmp, TMP: tmp, TMPDIR: tmp });
+  try {
+    graphe.construire(d, { nom: '../../victime/sous', silencieux: true }, { silencieux: true });
+  } finally {
+    for (const [k, v] of Object.entries(ancien)) v === undefined ? delete process.env[k] : (process.env[k] = v);
+  }
+  assert.equal(existsSync(join(victime, 'garde.txt')), true, 'le dossier hors de la copie a été supprimé');
 });

@@ -100,3 +100,14 @@ test('tiret long', () => {
   assert.equal(res.ok, false);
   assert.deepEqual(res.lignes, ['✗ tiret long « — » : src/a.tsx:2']);
 });
+
+test('config non fiable : niveau d\'audit hors liste et chemins hors du dépôt refusés', async () => {
+  const { niveauAudit } = await import('../lib/controles/outils.mjs');
+  const { sous } = await import('../lib/fichiers.mjs');
+  assert.equal(niveauAudit({}), 'high');
+  assert.equal(niveauAudit({ audit: { niveau: 'critical' } }), 'critical');
+  assert.throws(() => niveauAudit({ audit: { niveau: 'high & echo x' } }), /invalide/);
+  assert.throws(() => sous('/depot', '../../etc/passwd'), /hors du dépôt/);
+  assert.throws(() => sous('/depot', '/etc/passwd'), /hors du dépôt/);
+  assert.match(sous('/depot', 'rust/app'), /rust[\\/]app$/);
+});
