@@ -47,7 +47,8 @@ n'échoue jamais pour une raison d'installation.
        "racines": ["src"],
        "exclus": ["src/components/ui/", "*.test.ts"],
        "regles": [{ "motif": "src/pages/**", "plafond": 400 }],
-       "liste": "vigie-taille.json"
+       "liste": "vigie-taille.json",
+       "strict": true
      },
      "carte": {
        "docs": ["AGENTS.md"],
@@ -70,6 +71,8 @@ n'échoue jamais pour une raison d'installation.
    ```
 
 4. Au premier branchement : `npx vigie taille --ecrire` liste les fichiers déjà trop longs.
+   Avec `"strict": true`, un fichier listé qui rétrécit, ou listé mais disparu, bloque aussi
+   jusqu'au recalage : la liste suit la réalité au lieu de garder une marge.
 
 5. Crochet avant envoi (husky, `.husky/pre-push`) : `npx vigie bilan --rapide`, et
    `npx vigie graphe --pre-push` si le site commite son graphe (voir plus bas).

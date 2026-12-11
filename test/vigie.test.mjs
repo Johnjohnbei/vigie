@@ -39,6 +39,21 @@ test('taille : un nouveau fichier trop long bloque, un fichier listé peut rétr
   assert.match(res.lignes.join('\n'), /était 12/);
 });
 
+test('taille stricte : un fichier listé qui rétrécit ou disparaît bloque jusqu’au recalage', () => {
+  const d = depot({ 'src/a.ts': lignes(12), 'src/b.ts': lignes(14) });
+  const config = { plafond: 10, liste: 'liste.json', strict: true };
+  taille.controler(d, config, { ecrire: true });
+  assert.equal(taille.controler(d, config).ok, true);
+  writeFileSync(join(d, 'src/a.ts'), lignes(11));
+  const res = taille.controler(d, config);
+  assert.equal(res.ok, false);
+  assert.match(res.lignes.join('\n'), /src\/a.ts : 11 lignes, la liste en garde 12/);
+  writeFileSync(join(d, 'liste.json'), JSON.stringify({ 'src/a.ts': 11, 'src/b.ts': 14, 'src/c.ts': 20 }));
+  assert.match(taille.controler(d, config).lignes.join('\n'), /src\/c.ts : listé mais absent ou exclu/);
+  taille.controler(d, config, { ecrire: true });
+  assert.equal(taille.controler(d, config).ok, true);
+});
+
 test('taille : plafond par règle', () => {
   const d = depot({ 'src/pages/p.tsx': lignes(8), 'src/u.ts': lignes(8) });
   const res = taille.controler(d, { plafond: 10, regles: [{ motif: 'src/pages/**', plafond: 5 }], liste: 'l.json' });
