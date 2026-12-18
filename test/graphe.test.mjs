@@ -154,3 +154,38 @@ test('graphe : un nom de graphe qui remonte (graphe.nom ou nom de package.json) 
   }
   assert.equal(existsSync(join(victime, 'garde.txt')), true, 'le dossier hors de la copie a été supprimé');
 });
+
+test("graphe : l'environnement d'un crochet Git (GIT_INDEX_FILE, GIT_DIR) ne fait pas réécrire l'index du dépôt", { skip: process.platform === 'win32' && 'faux Python en shell' }, () => {
+  const d = depot();
+  // Faux Python : annonce la version épinglée, et « reconstruit » en écrivant les deux fichiers.
+  const faux = join(mkdtempSync(join(tmpdir(), 'vigie-faux-py-')), 'python');
+  writeFileSync(
+    faux,
+    `#!/bin/sh\nif [ "$1" = "-c" ]; then echo ${graphe.VERSION}; echo True; exit 0; fi\nmkdir -p graphify-out && echo '{}' > graphify-out/graph.json && echo r > graphify-out/GRAPH_REPORT.md\n`,
+    { mode: 0o755 },
+  );
+  // Index temporaire comme en pose un « git commit -- fichier » : HEAD + un fichier de plus.
+  const gitDir = join(d, '.git');
+  const indexTmp = join(gitDir, 'index.tmp-crochet');
+  ecrire(d, 'a-commiter.txt', 'x\n');
+  const sousEnv = (env, ...args) => {
+    const r = spawnSync('git', args, { cwd: d, encoding: 'utf8', env: { ...process.env, ...env } });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout;
+  };
+  sousEnv({ GIT_INDEX_FILE: indexTmp }, 'read-tree', 'HEAD');
+  sousEnv({ GIT_INDEX_FILE: indexTmp }, 'add', 'a-commiter.txt');
+  const avant = sousEnv({ GIT_INDEX_FILE: indexTmp }, 'ls-files');
+  assert.match(avant, /a-commiter\.txt/);
+
+  const ancien = { GRAPHIFY_PYTHON: process.env.GRAPHIFY_PYTHON, GIT_INDEX_FILE: process.env.GIT_INDEX_FILE, GIT_DIR: process.env.GIT_DIR };
+  Object.assign(process.env, { GRAPHIFY_PYTHON: faux, GIT_INDEX_FILE: indexTmp, GIT_DIR: gitDir });
+  let err;
+  try {
+    err = graphe.construire(d, {}, { silencieux: true });
+  } finally {
+    for (const [k, v] of Object.entries(ancien)) v === undefined ? delete process.env[k] : (process.env[k] = v);
+  }
+  assert.equal(err, null);
+  assert.equal(sousEnv({ GIT_INDEX_FILE: indexTmp }, 'ls-files'), avant, "l'index du crochet a été réécrit");
+});
